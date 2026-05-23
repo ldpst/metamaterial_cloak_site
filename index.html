@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FDFD-моделирование квазиневидимости</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div>
+      <p class="tagline">FDFD · метаматериалы · квазиневидимость</p>
+      <h1>Моделирование квазиневидимости</h1>
+      <p class="intro">
+        Расчёт выполняется в браузере. Python через Pyodide решает уравнение Гельмгольца
+        методом конечных разностей, затем строятся анимации и отчётные графики.
+      </p>
+    </div>
+    <div class="status-card">
+      <span class="status-dot" id="workerDot"></span>
+      <div>
+        <strong id="statusTitle">Инициализация</strong>
+        <span id="statusText">Python-среда ещё не загружена</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel controls-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Параметры</h2>
+          <p>Меняются геометрия и свойства оболочки. Метод вычислений остаётся тем же: FDFD.</p>
+        </div>
+        <button id="runButton" class="primary" disabled>Загрузить Python…</button>
+      </div>
+
+      <div class="presets" aria-label="Быстрые настройки">
+        <button id="presetFast" class="secondary" type="button">Минимальные настройки</button>
+        <button id="presetQuality" class="secondary" type="button">Качественные настройки</button>
+      </div>
+
+      <div class="controls-grid">
+        <label>
+          <span>Размер сетки X</span>
+          <input id="nx" type="number" min="70" max="220" step="5" value="110" />
+        </label>
+        <label>
+          <span>Размер сетки Y</span>
+          <input id="ny" type="number" min="50" max="150" step="5" value="75" />
+        </label>
+        <label>
+          <span>Радиус объекта</span>
+          <input id="rHidden" type="number" min="4" max="16" step="1" value="8" />
+        </label>
+        <label>
+          <span>Радиус оболочки</span>
+          <input id="rCloak" type="number" min="10" max="32" step="1" value="20" />
+        </label>
+        <label>
+          <span>Сила оболочки</span>
+          <input id="cloakStrength" type="range" min="0" max="0.8" step="0.05" value="0.35" />
+          <output id="cloakStrengthOut">0.35</output>
+        </label>
+        <label>
+          <span>Потери среды</span>
+          <input id="lossBg" type="range" min="0.01" max="0.18" step="0.01" value="0.08" />
+          <output id="lossBgOut">0.08</output>
+        </label>
+        <label>
+          <span>Длина волны для ω</span>
+          <input id="wavelength" type="range" min="1.0" max="2.4" step="0.05" value="1.5" />
+          <output id="wavelengthOut">1.50</output>
+        </label>
+        <label>
+          <span>Ширина источника</span>
+          <input id="beamWidth" type="number" min="8" max="35" step="1" value="18" />
+        </label>
+        <label class="speed-control">
+          <span>Скорость анимации</span>
+          <input id="animationSpeed" type="range" min="0.005" max="0.10" step="0.005" value="0.035" />
+          <output id="animationSpeedOut">0.04</output>
+        </label>
+      </div>
+
+      <div class="tips">
+        <div>
+          <h3>Минимальные настройки</h3>
+          <p>80×55, объект 6, оболочка 15, сила 0.35, потери 0.08, скорость 0.03. Быстрый запуск и базовая детализация.</p>
+        </div>
+        <div>
+          <h3>Качественные настройки</h3>
+          <p>130×90, объект 9, оболочка 24, сила 0.40, потери 0.07, скорость 0.025. Более гладкое поле, расчёт дольше.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel progress-panel" id="progressPanel" hidden>
+      <div class="progress-row">
+        <span id="progressLabel">Подготовка…</span>
+        <span id="progressPercent">0%</span>
+      </div>
+      <div class="progress"><div id="progressBar"></div></div>
+    </section>
+
+    <section class="panel animations-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Псевдовременная анимация Re(E)</h2>
+          <p>Поле находится один раз, затем показывается как Re(E·e<sup>−iφ</sup>) при изменении фазы φ.</p>
+        </div>
+        <div class="mini-controls">
+          <button id="pauseButton" class="secondary" disabled>Пауза</button>
+          <button id="resetViewButton" class="secondary" disabled>Сбросить фазу</button>
+        </div>
+      </div>
+      <div class="canvas-grid two">
+        <figure>
+          <figcaption>Объект без оболочки</figcaption>
+          <canvas id="canvasObject" width="660" height="450"></canvas>
+        </figure>
+        <figure>
+          <figcaption>Объект с оболочкой</figcaption>
+          <canvas id="canvasCloak" width="660" height="450"></canvas>
+        </figure>
+      </div>
+    </section>
+
+    <section class="panel report-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Картинка-отчёт</h2>
+          <p>Сравнение амплитуды с пустой средой: синий — ослабление поля, красный — усиление.</p>
+        </div>
+        <button id="downloadReport" class="secondary" disabled>Скачать PNG</button>
+      </div>
+      <canvas id="reportCanvas" width="1320" height="900"></canvas>
+    </section>
+  </main>
+
+  <footer>
+    <p>Все вычисления выполняются локально в браузере. Серверная часть не используется.</p>
+  </footer>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>
